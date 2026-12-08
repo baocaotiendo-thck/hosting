@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiến độ sản xuất · THACO</title>
+<meta name="application-name" content="Tiến độ SX">
+<meta name="theme-color" content="#0a2a4a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tiến độ SX">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="favicon.ico?v=3" sizes="any">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=3">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=3">
+<link rel="manifest" href="manifest.webmanifest?v=3">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+<script>
+const LOGO_REMOTE='https://ungtuyen.thacochulai.vn/assets/images/logo-white.png';
+function logoFallback(img){if(!img.dataset.r){img.dataset.r=1;img.src=LOGO_REMOTE}else{const b=document.createElement('b');b.className='logo-txt';b.textContent='THACO';img.replaceWith(b)}}
+</script>
+<link rel="stylesheet" href="styles.css?v=20261204b">
+</head>
+<body>
+
+<div id="loginView" class="lg hide">
+  <aside class="lg-brand">
+    <span class="logo-wrap"><img class="logo" src="logo.png" alt="THACO" onerror="logoFallback(this)"></span>
+    <div class="lg-copy">
+      <h1>Báo cáo tiến độ sản xuất theo từng công đoạn</h1>
+      <p>Quét mã QR tại chuyền, nhập số lượng hoàn thành và theo dõi lũy kế so với yêu cầu của từng lệnh sản xuất.</p>
+    </div>
+    <div class="lg-bottom"><div class="lg-legend"><span class="s-done">Hoàn thành</span><span class="s-doing">Đang thực hiện</span><span class="s-late">Trễ hạn</span><span class="s-todo">Chưa bắt đầu</span></div><div class="lg-copy-r">© THACO · Hệ thống báo cáo tiến độ sản xuất</div></div>
+  </aside>
+  <div class="lg-form"><div class="lg-box">
+    <div class="lg-eyebrow"><span class="lg-badge" data-ic="factory"></span><span>Hệ thống báo cáo tiến độ</span></div>
+    <h2>Đăng nhập</h2>
+    <p class="sub">Dùng mã nhân viên của bạn</p>
+    <label for="em">Mã nhân viên</label>
+    <input id="em" inputmode="numeric" autocomplete="username" autocapitalize="off" placeholder="Ví dụ: 2208001">
+    <label for="pw">Mật khẩu</label>
+    <div class="pwrow"><input id="pw" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu"><button type="button" id="eye">Hiện</button></div>
+    <div id="lgErr" class="lg-err hide"></div>
+    <button class="btn lg-btn" id="btnLogin">Đăng nhập</button>
+    <p class="lg-note">Mật khẩu mặc định là mã nhân viên. Bạn sẽ được nhắc đổi mật khẩu ở lần đăng nhập đầu tiên.</p>
+  </div><div class="lg-foot">Không đăng nhập được? Liên hệ quản trị viên hệ thống.</div></div>
+</div>
+
+<div id="appView" class="app hide">
+<aside class="side" id="side">
+  <div class="side-brand"><span class="logo-wrap"><img class="logo" src="logo.png" alt="THACO" onerror="logoFallback(this)"></span><span class="side-mark" data-ic="factory"></span></div>
+  <nav id="nav" aria-label="Điều hướng chính">
+    <button data-t="ovw" data-ic="grid" title="Tổng quan" class="on"><span class="lb">Tổng quan</span></button>
+    <button data-t="scan" data-ic="scan" title="Nhập tiến độ"><span class="lb">Nhập tiến độ</span></button>
+    <button data-t="chk" data-ic="check" title="Scan kiểm tra"><span class="lb">Scan kiểm tra</span></button>
+    <button data-t="rep" data-ic="chart" title="Báo cáo tiến độ"><span class="lb">Báo cáo tiến độ</span></button>
+    <button data-t="syn" data-ic="layers" title="Báo cáo đồng bộ"><span class="lb">Báo cáo đồng bộ</span></button>
+    <button data-t="his" data-ic="history" title="Lịch sử"><span class="lb">Lịch sử</span></button>
+    <button data-t="bb" data-ic="truck" title="Tạo BBGH"><span class="lb">Tạo BBGH</span></button>
+    <button data-t="data" data-ic="qr" title="Lệnh &amp; In QR"><span class="lb">Lệnh &amp; In QR</span></button>
+    <button data-t="usr" data-ic="users" title="Nhân sự" class="adm"><span class="lb">Nhân sự</span></button>
+    <button data-t="set" data-ic="sliders" title="Thiết lập" class="adm"><span class="lb">Thiết lập</span></button>
+  </nav>
+  <div class="me-side" id="meSide"></div>
+  <div class="side-foot"><div class="side-acts" id="sideActs"><button type="button" data-p="btnInstall" data-ic="install"><span class="lb">Tạo lối tắt trên màn hình</span></button><button type="button" data-p="btnPw" data-ic="key"><span class="lb">Đổi mật khẩu</span></button><button type="button" data-p="btnOut" data-ic="logout" class="out"><span class="lb">Đăng xuất</span></button></div><button class="side-toggle" id="sideToggle" data-ic="collapse" title="Thu gọn menu" aria-expanded="true"><span class="lb">Thu gọn menu</span></button></div>
+</aside>
+<div id="sideBg"></div>
+<nav class="bnav" id="bnav" aria-label="Điều hướng nhanh"></nav>
+<div id="cfPop" class="hide" role="dialog" aria-label="Lọc cột"></div>
+<div class="app-main">
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" data-ic="menu" title="Mở menu" aria-label="Mở menu"></button>
+  <h1 id="pageT"></h1><button class="tb-help" id="tbHelp" type="button" aria-label="Hướng dẫn" title="Hướng dẫn"><i>?</i></button>
+  <div class="who"><button type="button" class="sybtn" id="btnSync" data-ic="sync"><span class="lb2">Đồng bộ</span></button><span id="me"></span><button class="btn ghost" style="padding:6px 10px" id="btnInstall" data-ic="install" title="Tạo lối tắt trên màn hình"><span class="lb2">Tạo lối tắt</span></button><button class="btn ghost" style="padding:6px 10px" id="btnPw" data-ic="key" title="Đổi mật khẩu"><span class="lb2">Đổi mật khẩu</span></button><button class="btn ghost" style="padding:6px 10px" id="btnOut" data-ic="logout" title="Thoát"><span class="lb2">Thoát</span></button></div>
+</header>
+<div class="netbar hide" id="netBar" role="alert" aria-live="assertive"><span class="nb-dot" aria-hidden="true"></span><div class="nb-tx"><b>Mất kết nối mạng</b><span>Kiểm tra Wi-Fi hoặc 4G. Chưa thể quét, lưu hay tải dữ liệu; thông tin chưa lưu vẫn giữ trên màn hình.</span></div><button type="button" class="btn ghost" id="netRetry">Thử lại</button></div>
+<main>
+<div class="rembar hide" id="remBar" role="status"><div class="rb-ic" aria-hidden="true">!</div><div class="rb-tx"><b id="remN"></b><span id="remSub">Thường do còn BBGH chưa lập. Lập BBGH để hệ thống tự chuyển các LSX này sang Lịch sử.</span></div><div class="rb-act"><button type="button" class="btn" id="remView">Xem danh sách</button><button type="button" class="btn ghost" id="remHide">Ẩn hôm nay</button></div></div>
+
+<!-- TAB 1: NHẬP TIẾN ĐỘ -->
+<section id="t-scan" class="hide">
+<div class="hbar"><button type="button" class="hbtn" data-h="scan" aria-expanded="false" aria-controls="hp-scan" title="Bật/tắt hướng dẫn"><i>?</i>Hướng dẫn</button></div>
+<div class="hbox hide" id="hp-scan"><h3>Cách nhập tiến độ</h3><ol><li>Chọn <b>công đoạn</b> của bạn (nếu được gán nhiều công đoạn).</li><li>Bấm nút quét của máy TC15 hoặc gõ mã rồi <b>Enter</b>. Nhận mã QR, mã chi tiết hoặc LSX; mỗi lần quét thêm một dòng vào danh sách.</li><li>Mỗi dòng tự điền số lượng còn lại của bước hiện tại. Nếu giao ít hơn, <b>sửa số lượng</b> trên dòng đó.</li><li>Kiểm tra danh sách rồi bấm <b>Lưu tất cả</b>. Dòng sai có thể xóa trước khi lưu.</li></ol><ul><li>Chi tiết đi qua một công đoạn nhiều lần (ví dụ Kho THCK bước 1 và bước 3) được ghi theo từng bước, hệ thống tự chọn bước đang làm.</li><li>Đổi công đoạn khi đang có danh sách quét sẽ hỏi xác nhận xóa danh sách.</li><li><b>Chuyển giao:</b> sau khi bạn lưu, lô được gửi cho công đoạn kế tiếp ở mục <b>Chờ xác nhận</b>. Họ bấm Xác nhận (không cần quét lại) hoặc <b>Trả lại</b> kèm lý do; mục bị trả lại hiện ở <b>Bị trả lại</b> và số lượng được trừ khỏi tiến độ của bạn.</li></ul></div>
+ <div class="slogan hide" id="slogan" role="note" aria-label="Khẩu hiệu"><span class="sl-q" aria-hidden="true">“</span><p id="sloganTx"></p></div>
+ <div class="hoseg hide" id="hoSeg" role="tablist"><button type="button" data-v="scan" class="on">Quét tiến độ</button><button type="button" data-v="in">Chờ xác nhận <span class="bdg z" id="hoN">0</span></button><button type="button" data-v="rcv" id="hoSegRcv">Đã nhận, chưa báo <span class="bdg z" id="hoV">0</span></button><button type="button" data-v="ret">Bị trả lại <span class="bdg z" id="hoR">0</span></button></div>
+ <div class="hoban hide" id="hoBan"></div>
+ <div class="scanbox hide" id="hoView">
+  <div class="card">
+   <div class="row" style="justify-content:space-between"><h2 id="hoT" style="margin:0">Chờ xác nhận</h2>
+    <div class="row tb"><input id="hoQ" type="search" placeholder="Tìm LSX, mã chi tiết, tên…" style="min-width:210px"><select id="hoSt"></select><button class="btn ghost" id="hoRef" type="button">Làm mới</button><button class="btn ghost hide" id="hoPurge" type="button" title="Chỉ quản trị viên: dọn các dòng chuyển giao đã bị ẩn vì chi tiết đã đủ SL/ĐH">Dọn dòng đã ẩn</button></div></div>
+   <div class="row hoact" id="hoAct"><label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" id="hoAll"> Chọn tất cả</label><span id="hoSum" style="color:var(--mute);font-size:13px;flex:1"></span><button class="btn ghost hide" id="hoBb" type="button" title="Mở tag Tạo BBGH để lập biên bản từ các dòng đã xác nhận">Tạo BBGH →</button><button class="btn ghost" id="hoRt" type="button">Trả lại…</button><button class="btn" id="hoRc" type="button" title="Xác nhận đã nhận hàng. Tiến độ công đoạn của bạn báo bằng cách quét như bình thường">Xác nhận</button></div>
+   <div class="row hoact hide" id="hoAct3"><label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" id="hoAllR"> Chọn tất cả</label><span id="hoSum3" style="color:var(--mute);font-size:13px;flex:1"></span><button class="btn ghost hide" id="hoDel" type="button" title="Chỉ quản trị viên: xóa bản ghi đã nhận (giữ tiến độ công đoạn trước)" style="color:var(--late);border-color:var(--late)">Xóa đã chọn</button><button class="btn" id="hoRp" type="button">Báo tiến độ đã chọn</button></div>
+   <div class="row hoact hide" id="hoAct2"><span id="hoSum2" style="color:var(--mute);font-size:13px;flex:1"></span><button class="btn" id="hoAck" type="button">Đã xem tất cả</button></div>
+   <div id="hoList"></div>
+  </div>
+ </div>
+ <div class="scanbox" id="scanView">
+  <div class="card scancard" id="scanCard">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Công đoạn: <span id="myStage" style="color:var(--blue)"></span></h2>
+      <select id="stageSel" class="hide"></select></div>
+    <div class="row" style="margin-top:12px"><span id="plusWrap" style="color:var(--mute);font-size:13px">Quét lần lượt các tem: mỗi tem tự điền số lượng còn lại, bạn sửa lại nếu giao ít hơn rồi bấm “Lưu tất cả”</span></div>
+    <div class="row camrow" style="margin-top:12px"><label class="camsw" title="Dùng camera điện thoại để quét QR và Barcode; lựa chọn lưu riêng trên thiết bị này"><input type="checkbox" id="camTg"><span class="camtr"></span> Quét bằng camera</label><span id="camSt" class="camst"></span></div>
+    <div id="camBox" class="cambox hide"><video id="camVid" playsinline muted autoplay></video><canvas id="camCv"></canvas><div class="camfr" id="camFr"><i></i><i></i><i></i><i></i></div>
+      <div class="camtop"><div class="camttl"><b>Quét tiến độ</b><span id="camStg"></span></div><div class="camcnt" id="camCnt">Đã quét 0</div><button type="button" class="camx" id="camDone">Xong</button></div>
+      <div class="cambot"><div class="camlast" id="camLast">Đưa tem QR hoặc Barcode vào màn hình, tự nhận kể cả khi đang di chuyển</div><div class="camtools"><button type="button" class="btn ghost" id="camTorch">Đèn pin</button><button type="button" class="btn ghost" id="camFlip">Đổi camera</button></div></div></div>
+    <div class="row" style="margin-top:12px;flex-wrap:nowrap">
+      <input id="scan" class="scanin" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Bấm nút quét của TC15 hoặc nhập mã rồi Enter">
+      <button class="btn ghost" id="btnKb" title="Bật/tắt bàn phím trên màn hình" style="height:56px;white-space:nowrap">Bàn phím</button>
+    </div>
+    <div style="margin-top:8px;color:var(--mute);font-size:12px"><span class="dot" id="scanDot"></span><span id="scanSt">Đang chờ quét</span> · Nhận mã chi tiết (QR), mã chi tiết hoặc LSX</div>
+  </div>
+  <div class="card" id="batchCard">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Danh sách quét (<span id="bCnt">0</span> dòng · <span id="bSum">0</span> sản phẩm)</h2>
+      <div class="row"><button class="btn ghost" id="bClear">Xóa danh sách</button><button class="btn ghost" id="bBbgh" title="Lập biên bản giao nhận hàng (PDF) từ danh sách đã quét">Tạo BBGH</button><button class="btn" id="bSave">Lưu tất cả</button></div></div>
+    <div class="tw stkw" style="margin-top:10px;max-height:50vh"><table class="bt stk" id="bTab"></table></div>
+  </div>
+  <div class="card"><h2>Báo cáo gần đây của bạn</h2><div id="recent" style="color:var(--mute)">Chưa có.</div></div>
+ </div>
+</section>
+
+<!-- TAB: SCAN KIỂM TRA -->
+<section id="t-chk" class="hide">
+<div class="hbar"><button type="button" class="hbtn" data-h="chk" aria-expanded="false" aria-controls="hp-chk" title="Bật/tắt hướng dẫn"><i>?</i>Hướng dẫn</button></div>
+<div class="hbox hide" id="hp-chk"><h3>Cách kiểm tra công đoạn liền kề</h3><ol><li>Chọn <b>công đoạn của bạn</b>.</li><li>Quét mã chi tiết: hệ thống hiện số lượng công đoạn <b>liền trước</b> đã giao sang và số bạn đã nhận/làm, để biết còn bao nhiêu có thể làm.</li><li>Trang này chỉ để xem, <b>không ghi tiến độ</b>.</li></ol></div>
+ <div class="scanbox">
+  <div class="card scancard" id="chkCard">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Kiểm tra công đoạn liền kề</h2>
+      <label>Công đoạn của bạn <select id="chkStage"></select></label></div>
+    <div class="row" style="margin-top:12px;flex-wrap:nowrap">
+      <input id="chkIn" class="scanin" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Quét tem QR để xem công đoạn liền trước và liền sau">
+      <button class="btn ghost" id="chkKb" title="Bật/tắt bàn phím trên màn hình" style="height:56px;white-space:nowrap">Bàn phím</button>
+    </div>
+    <div style="margin-top:8px;color:var(--mute);font-size:12px"><span class="dot" id="chkDot"></span><span id="chkSt">Đang chờ quét</span> · Chỉ xem, không ghi nhận tiến độ</div>
+  </div>
+  <div id="chkRes"></div>
+  <div class="card"><h2>Đã kiểm tra gần đây</h2><div id="chkRecent" style="color:var(--mute)">Chưa có.</div></div>
+ </div>
+</section>
+
+<!-- TAB 2: BÁO CÁO -->
+<section id="t-ovw" class="hide">
+  <div class="kpis" id="ovKpi"></div>
+  <div class="lt" id="ovTags"></div>
+  <div class="card row tb">
+    <input id="ovQ" placeholder="Tìm LSX, PO, tên đơn hàng…" style="min-width:220px">
+    <span class="tbr"><button class="btn ghost hide" id="ovAll" type="button"></button><button class="btn ghost hide" id="ovClr" type="button">Xóa lọc cột</button></span>
+    <button class="btn ghost" id="ovRef" type="button">Làm mới</button>
+    <button class="btn ghost" id="ovExp" type="button">Xuất Excel</button>
+  </div>
+  <div class="tw"><table class="m ovt" id="ovTab"></table></div>
+  <p style="color:var(--mute);font-size:12px">Mỗi LSX một dòng. SL/SP = tổng SL/SP của các chi tiết; SL/ĐH = số bộ đặt hàng (chi tiết ít bộ nhất quyết định). Ô công đoạn: <b>số chi tiết đã đủ SL/ĐH / số chi tiết đi qua công đoạn</b>, kèm % theo số lượng. Đã giao = mọi chi tiết đủ SL/ĐH ở công đoạn cuối và không còn dòng chờ xác nhận. Biểu tượng phễu ở đầu cột để lọc theo trạng thái ô và tìm nhanh.</p>
+</section>
+
+<section id="t-rep" class="hide">
+  <div class="lt" id="lsxTags"></div>
+  <div id="rChip" class="hide"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card row tb">
+    <input id="rq" placeholder="Tìm LSX, PO, mã chi tiết…" style="min-width:220px">
+    <select id="rst" title="Trạng thái của từng chi tiết tại công đoạn"><option value="">Mọi trạng thái chi tiết</option><option value="todo">Chưa bắt đầu</option><option value="doing">Đang thực hiện</option><option value="late">Trễ hạn</option><option value="done">Hoàn thành</option></select>
+    <select id="rsg" multiple data-ph="Mọi công đoạn" title="Chọn một hoặc nhiều công đoạn; bỏ trống = mọi công đoạn"></select>
+    <select id="rdl" title="Trạng thái giao hàng của LSX"><option value="">Mọi trạng thái giao hàng</option><option value="dl">Đã giao</option><option value="wip">Đang thực hiện</option><option value="nw">Chưa thực hiện</option></select>
+    <span class="tbr"><button class="btn ghost hide" id="rAll" type="button"></button><button class="btn ghost hide" id="rClr" type="button">Xóa lọc cột</button></span>
+    <button class="btn ghost" id="btnRef">Làm mới</button>
+    <button class="btn ghost" id="btnExp">Xuất Excel</button>
+  </div>
+  <div class="tw"><table class="m" id="matrix"></table></div>
+  <p style="color:var(--mute);font-size:12px">Mỗi ô: lũy kế / SL/ĐH, % và số thứ tự bước (B1, B2…). Công đoạn đi qua nhiều lần hiện nhiều dòng, mỗi dòng một lần. Trạng thái LSX: Hoàn thành = mọi bước đủ số lượng; Trễ hạn = quá ngày kế hoạch giao hàng mà chưa hoàn thành; Đang thực hiện = đã có tiến độ; Chưa bắt đầu = chưa có tiến độ nào. Ô “—” là công đoạn chi tiết không đi qua. Ô công đoạn viền tím = đã báo tiến độ nhưng công đoạn kế tiếp chưa xác nhận (đang giao), kèm số lượng chờ. Nhân viên chỉ thấy số liệu của công đoạn mình.</p>
+</section>
+
+<!-- TAB: BÁO CÁO ĐỒNG BỘ -->
+<section id="t-syn" class="hide">
+  <div class="card row tb">
+    <label class="wide">LSX <select id="syL" style="min-width:240px"></select></label>
+    <input id="syQ" placeholder="Lọc danh sách LSX…" style="min-width:180px">
+    <label>Công đoạn <select id="syS"></select></label>
+    <button class="btn ghost hide" id="syClr" type="button">Xóa lọc cột</button><button class="btn ghost" id="syRef">Làm mới</button>
+    <button class="btn ghost" id="syExp">Xuất Excel</button>
+  </div>
+  <div class="kpis" id="syKpi"></div>
+  <div id="syTop"></div>
+  <div class="sgrid" id="syStg"></div>
+  <div class="tw"><table class="m" id="syTab"></table></div>
+  <p style="color:var(--mute);font-size:12px">Số bộ đồng bộ của một công đoạn = số nhỏ nhất, trong tất cả chi tiết của LSX đi qua công đoạn đó, của (lũy kế ÷ SL/SP) làm tròn xuống. “dư” là số chi tiết đã làm vượt phần đồng bộ. Công đoạn đi qua nhiều lần được tách thành từng cột “lần 1, lần 2…”. Quản trị xem được mọi công đoạn hoặc lọc từng công đoạn, nhân viên chỉ thấy công đoạn của mình.</p>
+</section>
+
+<!-- TAB: LỊCH SỬ -->
+<section id="t-his" class="hide">
+  <div class="kpis" id="hKpi"></div>
+  <div class="card row tb">
+    <input id="hq" placeholder="Tìm theo LSX…" style="min-width:220px">
+    <button class="btn ghost" id="hRef">Làm mới</button>
+    <button class="btn ghost" id="hExp">Xuất Excel</button>
+    <button class="btn ghost adm hide" id="hBk" title="Chỉ quản trị viên: tải các LSX đã hoàn thành của một tháng/quý/năm về máy tính">Sao lưu về máy tính</button>
+    <button class="btn ghost adm hide" id="hUpB" title="Chỉ quản trị viên: mở file sao lưu để xem lại (không ghi vào hệ thống)">Mở file sao lưu</button>
+    <button class="btn ghost adm hide" id="hSweep" title="Chỉ quản trị viên: lưu các LSX đã hoàn thành vào Lịch sử và xóa khỏi các tag khác; có thể chọn dọn cả LSX còn BBGH chưa lập (đã giao, không cần BBGH)">Lưu &amp; dọn LSX hoàn thành</button>
+    <input type="file" id="hUp" accept=".json,application/json" hidden>
+  </div>
+  <div id="hArch" class="warn hide" style="margin-bottom:10px"></div>
+  <div class="tw"><table id="htab"></table></div>
+  <p style="color:var(--mute);font-size:12px">LSX hoàn thành mọi công đoạn được tự động lưu vào đây và <b>xóa khỏi các tag khác</b> để giảm dung lượng. Dữ liệu lịch sử không bị ảnh hưởng khi xóa lệnh ở tab Lệnh &amp; In QR. Nhân viên chỉ thấy số liệu của công đoạn mình.</p>
+</section>
+
+<!-- TAB: LỆNH & IN QR -->
+<section id="t-bb" class="hide">
+<div class="hbar"><button type="button" class="hbtn" data-h="bb" aria-expanded="false" aria-controls="hp-bb" title="Bật/tắt hướng dẫn"><i>?</i>Hướng dẫn</button></div>
+<div class="hbox hide" id="hp-bb"><h3>Cách tạo BBGH từ các lô đã xác nhận</h3><ol><li>Danh sách là các dòng đã được <b>xác nhận</b> (có hoặc không báo tiến độ) ở công đoạn Kho (ví dụ Kho THCK), nhóm theo lô.</li><li>Tick một hoặc nhiều dòng hoặc cả lô. Số lượng BBGH gợi ý = số đã xác nhận còn lại chưa lập BBGH; có thể sửa nhỏ hơn hoặc bằng số đó.</li><li>Bấm <b>Tạo BBGH</b>, điền thông tin bên giao/nhận/vận chuyển rồi <b>Tải PDF</b> (ghi nhận số lượng) hoặc <b>Tải Excel</b> (chỉ để xem, không ghi nhận).</li></ol></div>
+<div class="card">
+ <div id="bbMiss" class="warn e hide" style="margin-bottom:10px">Chưa có chức năng chuyển giao “đã nhận” và theo dõi BBGH trong cơ sở dữ liệu. Chạy <b>supabase_patch_handover.sql</b> rồi <b>supabase_patch_handover2.sql</b> trong Supabase › SQL Editor.</div>
+ <div class="row" style="justify-content:space-between"><h2 style="margin:0">Dòng đã xác nhận, sẵn sàng lập BBGH</h2><div class="row tb"><input id="bbQ" type="search" placeholder="Tìm LSX, PO, mã chi tiết, đơn vị nhận…" style="min-width:250px"><button class="btn ghost" id="bbRef" type="button">Làm mới</button></div></div>
+ <div class="row hoact"><label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" id="bbAll"> Chọn tất cả</label><span id="bbSelSum" style="color:var(--mute);font-size:13px;flex:1"></span><button class="btn" id="bbMk" type="button">Tạo BBGH</button></div>
+ <div id="bbList"></div>
+</div>
+</section>
+<section id="t-data" class="hide">
+<div class="hbar"><button type="button" class="hbtn" data-h="data" aria-expanded="false" aria-controls="hp-data" title="Bật/tắt hướng dẫn"><i>?</i>Hướng dẫn</button></div>
+<div class="hbox hide" id="hp-data"><h3>Cách dùng Lệnh &amp; In QR</h3><ol><li><b>Nhập lệnh</b>: bấm <i>Tải file mẫu</i>, điền theo sheet “Hướng dẫn”, rồi chọn file để nhập. Hoặc bấm <b>Thêm chi tiết</b> để nhập từng dòng.</li><li><b>Tìm &amp; chọn</b>: gõ nhiều LSX/PO/mã cách nhau dấu phẩy; tick từng dòng hoặc “Chọn tất cả kết quả”.</li><li><b>Sửa / Xóa</b>: nút Sửa, Xóa trên mỗi dòng; chọn nhiều dòng rồi bấm <b>Sửa hàng loạt</b> để đổi hạn giao, đơn vị nhận hay trình tự công đoạn.</li><li><b>In QR</b>: chỉnh khổ nhãn, chọn nội dung và các công đoạn muốn in. Dòng công đoạn nằm riêng ở đáy nhãn và ghi đầy đủ luồng công đoạn của chính chi tiết đó, theo đúng thứ tự (ví dụ “Kho THCK → ED → Kho THCK”). Quản trị viên bật/tắt dòng này ở ô “Công đoạn trên nhãn”. Bấm Xem trước &amp; In.</li><li><b>SL trên nhãn</b>: gợi ý = số lượng còn lại của bước chưa xong (nhãn ghi “6/30”). Sửa nhỏ hơn thì tự chia thêm nhãn, ví dụ còn lại 6 nhập 3 thì in 2 nhãn “3/30”; sửa lớn hơn (tối đa SL/ĐH) để in lại nhãn bị mất. Cũng sửa được ngay trong màn hình xem trước.</li></ol><ul><li>Trình tự công đoạn: số thứ tự = thứ tự làm; một công đoạn có thể xuất hiện nhiều lần.</li><li>Khi in ZT411: đúng khổ giấy, lề 0, tỉ lệ 100%.</li></ul></div>
+  <div class="card" id="impCard">
+    <h2>Nhập lệnh sản xuất từ Excel</h2>
+    <div class="row"><button class="btn ghost" id="btnTpl">Tải file mẫu</button>
+      <button class="btn ghost" id="btnBom" title="Nhập chi tiết và trình tự công đoạn trực tiếp từ file BOM (sheet 04.BM04 ĐMVT Tạm)">Import theo BOM</button>
+      <input type="file" id="file" accept=".xlsx,.xls,.csv"><span id="impMsg" style="color:var(--mute)"></span></div>
+    <p style="color:var(--mute);font-size:12px;margin:10px 0 0"><b>Kế hoạch giao hàng</b>: ngày dd/mm/yyyy cho cả chi tiết. Mỗi cột công đoạn ghi <b>số thứ tự bước</b> 1, 2, 3… (số nhỏ làm trước). Một ô có thể có nhiều số cách nhau bằng dấu phẩy khi chi tiết đi qua công đoạn đó nhiều lần, ví dụ Kho THCK = “1,3” và ED = “2” nghĩa là Kho THCK → ED → Giao hàng. Ô trống = chi tiết không đi qua công đoạn đó. Cột Vật liệu, Dài, Rộng, Dày, Hình/Hộp, Dn, DT nằm trước Mã chi tiết, không bắt buộc. Mỗi dòng phải có số thứ tự ở ít nhất một công đoạn; dòng không ghi số nào ở công đoạn nào sẽ bị cảnh báo và <b>không được nhập</b>.</p>
+  </div>
+  <div class="card">
+    <div class="dhd"><h2 style="margin:0">In nhãn QR</h2><button class="btn" id="btnAdd" type="button">＋ Thêm chi tiết</button></div>
+    <div class="row tb dflt" id="dFlt">
+      <label class="wide dfq"><span>Tìm kiếm</span><input id="dq" type="search" placeholder="Nhiều lệnh cách nhau dấu phẩy: LSX A, LSX B, A1…" autocomplete="off" spellcheck="false"></label>
+      <label title="Chỉ hiện các chi tiết có đi qua công đoạn này"><span>Công đoạn</span><select id="dst"></select></label>
+      <label title="Chỉ hiện chi tiết có bước này (1 = bước đầu tiên); kết hợp với Công đoạn để lọc đúng một bước"><span>Bước</span><select id="dsn"></select></label>
+      <label title="Trạng thái của chi tiết tại công đoạn và bước đang lọc (chưa chọn = có ít nhất một công đoạn của bạn mang trạng thái này), cùng cách tính với Báo cáo tiến độ"><span>Trạng thái chi tiết</span><select id="dss"><option value="">Mọi trạng thái chi tiết</option><option value="todo">Chưa bắt đầu</option><option value="doing">Đang thực hiện</option><option value="late">Trễ hạn</option><option value="done">Hoàn thành</option></select></label>
+      <label title="Trạng thái giao hàng của cả LSX, cùng cách tính với Tổng quan và Báo cáo tiến độ"><span>Trạng thái giao hàng</span><select id="ddl"><option value="">Mọi trạng thái giao hàng</option><option value="dl">Đã giao</option><option value="wip">Đang thực hiện</option><option value="nw">Chưa thực hiện</option></select></label>
+    </div>
+    <div class="fchips" id="dChips" aria-live="polite"></div>
+    <div class="row tb dact" id="dAct">
+      <button class="btn ghost" id="btnAll" type="button">Chọn tất cả kết quả</button>
+      <button class="btn ghost" id="btnNone" type="button">Bỏ chọn</button>
+      <button class="btn ghost" id="btnBulk" type="button">Sửa hàng loạt</button>
+      <button class="btn red" id="btnDel" type="button">Xóa mục đã chọn</button>
+    </div>
+    <div id="prnOpts">
+    <div id="lblSet" class="adm"><p style="margin:12px 0 0;font-size:12px;color:var(--mute)"><b>Cài đặt nhãn</b> (chỉ quản trị viên thấy). Thay đổi được lưu và áp dụng cho mọi nhân viên khi in.</p>
+    <div class="row tb lblg" style="margin-top:8px">
+      <label>Rộng (mm) <input id="lw" type="number" min="10" step="0.5" value="60" style="width:70px"></label>
+      <label>Cao (mm) <input id="lh" type="number" min="10" step="0.5" value="35" style="width:70px"></label>
+      <label>QR (mm) <input id="lq" type="number" min="5" step="0.5" value="26" style="width:70px"></label>
+      <label>Lề (mm) <input id="lp" type="number" min="0" step="0.5" value="1.5" style="width:62px"></label>
+      <label>Độ phân giải <select id="ldpi"><option value="203" selected>203 dpi</option><option value="300">300 dpi</option><option value="600">600 dpi</option></select></label>
+      <label title="Chỉ quản trị viên đổi; áp dụng cho mọi nhân viên khi in. QR chứa đúng 5 trường, 4 dấu |: “LSX | Mục | Mã CT | Tên chi tiết | SL/ĐH”, ví dụ “THUNG.956/11 | 85 | 100B5K03 | TÔN NGOÀI MẢNG TRƯỚC 01 | 6”; Barcode Code 128 chứa “LSX|Mục|Mã CT” (không có tên vì Code 128 không mã hóa chữ có dấu), máy quét TC15 đọc bình thường (cần bật Code 128 trong DataWedge, mặc định đã bật).">Mã in trên nhãn <select id="lcode"><option value="qr" selected>QR code</option><option value="bar">Barcode (Code 128)</option></select></label>
+      <label id="lbhW" class="hide">Cao barcode (mm) <input id="lbh" type="number" min="4" step="0.5" value="12" style="width:70px"></label>
+      <label>Bố cục <select id="llay"><option value="auto">Tự động</option><option value="h">QR trái, chữ phải</option><option value="v">QR trên, chữ dưới</option></select></label>
+      <label>Cỡ chữ nội dung (pt) <input id="lfs" type="number" min="4" max="24" step="0.5" placeholder="Tự động" style="width:96px"></label>
+      <label>Cỡ chữ công đoạn (pt) <input id="lfg" type="number" min="4" max="24" step="0.5" placeholder="Tự động" style="width:96px"></label>
+      <label title="Chọn công đoạn bất kỳ để bật dòng công đoạn trên nhãn; mỗi nhãn ghi đầy đủ luồng công đoạn của chính chi tiết đó. Bỏ chọn hết để tắt.">Công đoạn trên nhãn <select id="pst" multiple data-ph="(không in)" style="min-width:200px"></select></label>
+    </div>
+    <div class="row chips" style="margin-top:10px"><label style="border:0">Nội dung hiển thị:</label>
+      <label><input type="checkbox" class="fld" value="lsx" checked> LSX</label>
+      <label><input type="checkbox" class="fld" value="po" checked> PO</label>
+      <label><input type="checkbox" class="fld" value="item_no"> Mục</label>
+      <label><input type="checkbox" class="fld" value="part_code" checked> Mã chi tiết</label>
+      <label title="Tên đơn hàng (bỏ qua nếu trống)"><input type="checkbox" class="fld" value="order_name"> Tên đơn hàng</label>
+      <label><input type="checkbox" class="fld" value="part_name"> Tên chi tiết</label>
+      <label><input type="checkbox" class="fld" value="qty_per_product"> SL/SP</label>
+      <label><input type="checkbox" class="fld" value="qty_required" checked> SL/ĐH</label>
+      <label><input type="checkbox" class="fld" value="receiver"> Đơn vị nhận</label>
+      <label title="Vật liệu · Dài×Rộng×Dày · Hình/Hộp · Dn · DT"><input type="checkbox" class="fld" value="spec"> Vật liệu &amp; kích thước</label>
+      <label title="Ghi chú kỹ thuật của chi tiết (bỏ qua nếu trống)"><input type="checkbox" class="fld" value="tech_note"> Ghi chú kỹ thuật</label>
+    </div>
+    </div>
+    <div class="row" id="rcvAssign" style="margin-top:12px"><label>Gán đơn vị nhận cho mục đã chọn <select id="rcvPick" style="min-width:280px"></select></label><button class="btn ghost" id="rcvApply">Áp dụng</button><span style="color:var(--mute);font-size:12px">Danh sách lấy từ Thiết lập › Quản lý đơn vị giao nhận</span></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="btnPrint">Xem trước &amp; In QR đã chọn</button><span id="selCnt" style="color:var(--mute)"></span></div>
+    </div>
+  </div>
+  <div class="tw stkw"><table id="dtab" class="stk"></table></div>
+</section>
+
+<!-- TAB 3: NHÂN SỰ -->
+<section id="t-usr" class="hide">
+  <div class="card"><h2>Quản lý nhân sự theo công đoạn</h2>
+  <div class="row" style="margin-bottom:12px"><button class="btn ghost" id="btnUTpl">Tải mẫu danh sách nhân sự</button>
+    <input type="file" id="ufile" accept=".xlsx,.xls,.csv"><span id="uMsg" style="color:var(--mute)"></span></div>
+  <p style="color:var(--mute);margin-top:0">Import file Excel để tạo tài khoản hàng loạt. Tên đăng nhập là <b>mã nhân viên</b>; để trống cột “Mật khẩu” thì mật khẩu mặc định = mã nhân viên, người dùng được nhắc đổi ở lần đăng nhập đầu. Cột “Vai trò” ghi <b>admin</b> hoặc <b>user</b>. Cột “Công đoạn” có thể ghi nhiều công đoạn, cách nhau bằng dấu phẩy (ví dụ: Hàn, ED).</p>
+  <div class="tw"><table id="utab"></table></div></div>
+</section>
+
+<!-- TAB 4: THIẾT LẬP -->
+<section id="t-set" class="hide">
+  <div class="card" id="slCard"><h2>Khẩu hiệu <span style="font-weight:400;font-size:11px;color:var(--mute)">· hiện ở đầu tab Nhập tiến độ · để trống thì ẩn</span></h2>
+    <textarea id="slIn" rows="2" maxlength="160" placeholder="Ví dụ: An toàn – Chất lượng – Đúng tiến độ"></textarea>
+    <div class="slbar"><span id="slCnt">0/160</span><span class="sp"></span><button class="btn ghost" id="slClr" type="button">Xóa khẩu hiệu</button><button class="btn" id="slSave" type="button">Lưu khẩu hiệu</button></div>
+    <div class="slpv-l">Xem trước</div><div class="slogan" id="slPv"><span class="sl-q" aria-hidden="true">“</span><p id="slPvTx"></p></div>
+  </div>
+  <div class="card"><h2>Nhà máy <span style="font-weight:400;font-size:11px;color:var(--mute)">· cấp 1 · bản 03.12.2026c</span></h2>
+    <p style="color:var(--mute);font-size:12px;margin:0 0 10px">Cấu trúc 3 cấp: <b>Nhà máy</b> (ví dụ THCK) → <b>Nhóm công đoạn</b> (ví dụ Gia công tấm) → <b>Công đoạn</b> (Cắt tấm, Laser…). Nhà máy và nhóm dùng để sắp xếp, hiển thị và phân quyền nhân sự; tên công đoạn không đổi.</p>
+    <div id="sgHint"></div><div id="sgList" class="sgl"></div>
+    <div class="row ib" style="margin-top:12px"><input id="newSg" placeholder="Tên nhóm mới (ví dụ THCK)"><button class="btn" id="btnAddSg">Thêm nhà máy</button></div></div>
+  <div class="card"><h2>Nhóm công đoạn <span style="font-weight:400;font-size:11px;color:var(--mute)">· cấp 2 · lớn hơn công đoạn, nhỏ hơn nhà máy</span></h2>
+    <p style="color:var(--mute);font-size:12px;margin:0 0 10px">Mỗi nhóm thuộc 1 nhà máy; mỗi công đoạn thuộc tối đa 1 nhóm. Phân quyền nhân sự theo nhóm ở tab Nhân sự → Phân quyền.</p>
+    <div id="subList" class="sgl"></div>
+    <div class="row" style="margin-top:12px"><input id="newSub" placeholder="Tên nhóm công đoạn (ví dụ Gia công tấm)"><select id="newSubF" aria-label="Nhà máy của nhóm"></select><button class="btn" id="btnAddSub">Thêm nhóm công đoạn</button></div></div>
+  <div class="card"><h2>Danh mục công đoạn (kéo <span style="color:var(--blue)">⠿</span> để đổi thứ tự cột trong báo cáo)</h2>
+    <div class="row" id="sgBar" style="margin-bottom:6px;gap:6px"></div><div class="row" id="sbBar" style="margin-bottom:10px;gap:6px"></div>
+    <ul class="sl" id="stList"></ul>
+    <div class="row ib" style="margin-top:12px"><input id="newSt" placeholder="Tên công đoạn mới"><button class="btn" id="btnAddSt">Thêm công đoạn</button></div>
+    <p style="color:var(--mute);font-size:12px">Thêm công đoạn mới sẽ tạo thêm cột hạn trong file mẫu. Thứ tự đi qua các công đoạn của từng chi tiết do số thứ tự bước trong file import quyết định.</p>
+  </div>
+  <div class="card"><h2>Import công đoạn từ Excel</h2>
+    <p style="color:var(--mute);font-size:12px;margin:0 0 10px">File gồm 3 cột: <b>Nhà máy | Nhóm công đoạn | Công đoạn</b> (bắt buộc cột Công đoạn). Công đoạn mới được thêm vào cuối danh mục theo thứ tự dòng; công đoạn đã có chỉ cập nhật nhà máy/nhóm (không đổi tên, không xóa). Nhà máy và nhóm chưa có sẽ được tạo mới.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost" id="stTpl">Tải file mẫu</button><button class="btn ghost" id="stExp">Xuất danh mục hiện tại</button><input type="file" id="stFile" accept=".xlsx,.xls,.csv" aria-label="Chọn file Excel công đoạn"></div></div>
+  <div class="card" id="unCard"><h2>Quản lý đơn vị giao nhận</h2>
+    <div id="unHint"></div>
+    <div class="row"><button class="btn ghost" id="unTpl">Tải file mẫu</button><input type="file" id="unFile" accept=".xlsx,.xls,.csv"><span id="unMsg" style="color:var(--mute)"></span></div>
+    <p style="color:var(--mute);font-size:12px;margin:10px 0">File gồm các cột: <b>Tên viết tắt</b>, <b>Mã số thuế</b> (chỉ dùng cho BBGH), <b>Tên đơn vị</b>, <b>Địa chỉ</b>. Import trùng mã số thuế (hoặc trùng tên nếu không có mã số thuế) sẽ cập nhật; cột nào để trống hoặc không có trong file thì giữ giá trị cũ. Danh sách dùng cho các ô xổ xuống chọn đơn vị giao, đơn vị nhận khi lập biên bản giao nhận hàng và khi gán đơn vị nhận cho lệnh.</p>
+    <div class="row tb" style="margin-bottom:10px"><input id="unS" placeholder="Tên viết tắt" style="width:140px"><input id="unT" placeholder="MST (dùng cho BBGH)" style="width:160px"><input id="unN" class="wide" placeholder="Tên đơn vị" style="flex:1;min-width:200px"><input id="unA" class="wide" placeholder="Địa chỉ" style="flex:2;min-width:220px"><button class="btn" id="unAdd">Thêm đơn vị</button></div>
+    <div class="row tb" style="margin-bottom:10px"><input id="unQ" class="wide" placeholder="Tìm tên viết tắt, tên, địa chỉ…" style="min-width:260px"><span id="unCnt" style="color:var(--mute)"></span><button class="btn red" id="unClr" style="margin-left:auto">Xóa toàn bộ danh sách</button></div>
+    <div class="tw" style="max-height:360px"><table id="unTab"></table></div>
+  </div>
+  <div class="card" id="bbCard"><h2>Biên bản giao nhận hàng (BBGH)</h2>
+    <div id="bbHint"></div>
+    <div class="bbg">
+      <label>Mã biểu mẫu (góc phải trên)<input id="cf_formCode"></label>
+      <label>Địa danh ở dòng ngày tháng<input id="cf_place"></label>
+      <label>Tiền tố số biên bản<input id="cf_prefix"></label>
+      <label>Đơn vị tính mặc định (ĐVT)<input id="cf_unit"></label>
+    </div>
+    <h3>Khung tiêu đề công ty</h3>
+    <div class="bbg">
+      <label class="w2">Tên công ty<input id="cf_company"></label><label class="w2">Địa chỉ<input id="cf_address"></label>
+      <label>Điện thoại<input id="cf_phone"></label><label>Mã số thuế<input id="cf_tax"></label>
+    </div>
+    <div class="row" style="margin-top:10px"><img id="cf_logoPv" alt="" style="height:44px;max-width:160px;object-fit:contain;border:1px dashed var(--line);border-radius:6px;padding:4px;background:#fff"><input type="file" id="cf_logoF" accept="image/png,image/jpeg,image/webp"><button class="btn ghost" id="cf_logoX" style="padding:6px 12px">Xóa logo</button><span style="color:var(--mute);font-size:12px">Dùng logo nền sáng (màu), vì biên bản in trên giấy trắng.</span></div>
+    <h3>A. Bên giao (mặc định)</h3>
+    <div class="bbg"><label class="w2">Tên<input id="cf_gName"></label><label class="w2">Địa chỉ<input id="cf_gAddr"></label><label>Đại diện<input id="cf_gRep"></label><label>Điện thoại<input id="cf_gPhone"></label></div>
+    <h3>B. Danh sách bên nhận</h3>
+    <p style="color:var(--mute);font-size:12px;margin:0 0 8px">Cột “Mã đơn vị nhận” khớp với cột “Đơn vị nhận” trong file lệnh sản xuất để tự chọn đúng bên nhận khi tạo biên bản. Để trống mã nếu chỉ có một bên nhận.</p>
+    <div id="rcvList"></div>
+    <button class="btn ghost" id="rcvAdd" style="padding:6px 12px">+ Thêm bên nhận</button>
+    <h3>Nội dung cuối biên bản</h3>
+    <div class="bbg">
+      <label class="w2">Dòng tình trạng hàng<input id="cf_goods"></label><label class="w2">Dòng ghi chú<input id="cf_note"></label>
+      <label class="w2">Các ô ký tên (mỗi dòng một chức danh, theo thứ tự từ trái sang phải)<textarea id="cf_signs" rows="7" style="width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px"></textarea></label>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="bbSaveCfg">Lưu cấu hình BBGH</button><button class="btn ghost" id="bbTest">Xem thử PDF mẫu</button><button class="btn ghost" id="bbReset">Khôi phục mặc định</button></div>
+  </div>
+</section>
+</main>
+</div>
+</div>
+<dialog id="itDlg" class="itd"><div class="hd" id="itT">Thêm chi tiết</div><div class="bd">
+  <div class="itg">
+    <label><span class="rq">LSX</span><input id="itL" autocomplete="off"></label><label>PO<input id="itP" autocomplete="off"></label>
+    <label>Mục *<input id="itN" autocomplete="off"></label><label>Mã chi tiết<input id="itC" autocomplete="off"></label>
+    <label class="w2">Tên đơn hàng<input id="itOn" autocomplete="off" placeholder="Hiện ở tag Tổng quan"></label><label class="w2">Ghi chú kỹ thuật<input id="itTn" autocomplete="off" placeholder="Hiện ở danh sách, có thể in lên nhãn"></label><label class="w2">Tên chi tiết<input id="itNm" autocomplete="off"></label>
+    <label>Vật liệu<input id="itMa" autocomplete="off"></label><label>Hình/Hộp<input id="itSh" autocomplete="off"></label>
+    <label>Dài<input id="itDl" autocomplete="off"></label><label>Rộng<input id="itDr" autocomplete="off"></label>
+    <label>Dày<input id="itDd" autocomplete="off"></label><label>Dn<input id="itDn" autocomplete="off"></label>
+    <label>DT<input id="itDt" autocomplete="off"></label><span></span>
+    <label>SL/SP (số chi tiết trên 1 sản phẩm)<input id="itSP" type="number" min="1" step="1" value="1"></label><label><span class="rq">SL/ĐH (số lượng đơn hàng)</span><input id="itQ" type="number" min="1" step="1"></label>
+    <label>Kế hoạch giao hàng<input id="itD" type="date"></label><label>Đơn vị nhận<select id="itR"></select></label>
+    <div class="w2 lb2">Trình tự công đoạn<div class="ste" id="itSte"></div><span class="ste-hint">Thứ tự từ trên xuống = thứ tự làm. Một công đoạn có thể thêm nhiều lần. Để trống = chưa có trình tự (chi tiết chưa đi qua công đoạn nào)</span></div>
+  </div></div>
+  <div class="ft"><button class="btn ghost" id="itCancel" type="button">Hủy</button><button class="btn" id="itSave" type="button">Lưu</button></div></dialog>
+<dialog id="bkDlg" class="itd"><div class="hd" id="bkT">Sửa hàng loạt</div><div class="bd">
+  <p style="margin:0 0 10px;color:var(--mute);font-size:13px" id="bkInfo"></p>
+  <div class="bkr" data-k="d"><label class="ck"><input type="checkbox"> Kế hoạch giao hàng</label><div class="bb itg"><label class="w2"><input id="bkD" type="date"><span class="ste-hint">Để trống = xóa ngày giao</span></label></div></div>
+  <div class="bkr" data-k="r"><label class="ck"><input type="checkbox"> Đơn vị nhận</label><div class="bb itg"><label class="w2"><select id="bkR"></select></label></div></div>
+  <div class="bkr" data-k="s"><label class="ck"><input type="checkbox"> Trình tự công đoạn</label><div class="bb itg"><div class="w2 lb2"><div class="ste" id="bkSte"></div><span class="ste-hint">Để trống = xóa trình tự</span></div></div></div>
+  </div><div class="ft"><button class="btn ghost" id="bkCancel" type="button">Hủy</button><button class="btn" id="bkSave" type="button">Áp dụng</button></div></dialog>
+<dialog id="hoRetDlg" class="itd"><div class="hd">Trả lại công đoạn trước</div><div class="bd">
+  <div class="tw" style="max-height:200px;margin-bottom:12px"><table class="bt" id="hrTab"></table></div>
+  <div class="itg"><label class="w2">Lý do<select id="hrWhy"><option>Sai kích thước / quy cách</option><option>Lỗi bề mặt / ngoại quan</option><option>Thiếu số lượng</option><option>Nhầm mã / sai chi tiết</option><option>Khác (ghi rõ bên dưới)</option></select></label>
+  <label class="w2">Ghi chú thêm<input id="hrNote" autocomplete="off" placeholder="Mô tả cụ thể để công đoạn trước xử lý"></label></div>
+  <p class="ste-hint" style="margin-top:10px">Số lượng trả lại sẽ bị trừ khỏi tiến độ của công đoạn trước, và họ sẽ thấy mục “Bị trả lại” kèm lý do và tên bạn.</p></div>
+  <div class="ft"><button class="btn ghost" id="hrCancel" type="button">Hủy</button><button class="btn red" id="hrOk" type="button">Trả lại</button></div></dialog>
+<dialog id="permDlg" style="border:1px solid var(--line);border-radius:12px;padding:20px;max-width:640px;width:94%;max-height:92vh;overflow:auto">
+  <h2 id="pmT" style="margin:0 0 4px;font-size:16px"></h2>
+  <p id="pmNote" style="margin:0 0 10px;color:var(--mute);font-size:12px"></p>
+  <h3 style="margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--navy)">Được vào các tab</h3>
+  <div id="pmTabs" class="pmg"></div>
+  <h3 style="margin:14px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--navy)">Được thực hiện</h3>
+  <div id="pmActs" class="pmg"></div>
+  <h3 style="margin:14px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--navy)">Phân quyền theo nhóm công đoạn</h3>
+  <p style="margin:0 0 6px;color:var(--mute);font-size:12px">Tích nhóm để nhân viên thuộc nhóm đó; mỗi nhóm có bộ tab và thao tác riêng, chỉ áp dụng cho công đoạn trong nhóm. Công đoạn gán riêng ở cột “Công đoạn” (không thuộc nhóm đã tích) dùng quyền theo vai trò ở trên. Không tích nhóm nào = quyền theo vai trò như cũ.</p>
+  <div id="pmGrp" class="pmgl"></div>
+  <div class="row" style="margin-top:16px;justify-content:space-between"><button class="btn ghost" id="pmDef">Mặc định theo vai trò</button><div class="row"><button class="btn ghost" id="pmCancel">Hủy</button><button class="btn" id="pmSave">Lưu phân quyền</button></div></div>
+</dialog>
+<dialog id="bbDlg" class="bbd">
+  <div class="hd"><h2 style="margin:0;font-size:16px">Tạo biên bản giao nhận hàng (BBGH)</h2><button class="btn ghost" id="bbClose">Đóng</button></div>
+  <div class="bd">
+    <div id="bbWarn"></div>
+    <h3>Thông tin biên bản</h3>
+    <div class="bbg">
+      <label>Số BBGH<input id="bbNo"></label>
+      <label>Ngày giao<input id="bbDate" type="date"></label>
+      <label class="w2">Chọn đơn vị nhận (danh sách xổ xuống)<select id="bbRcv"></select></label>
+    </div>
+    <h3>Khung tiêu đề công ty</h3>
+    <div class="bbg"><label class="w2">Tên công ty (danh sách xổ xuống, có tìm kiếm)<select id="bcSel"></select></label><label class="w2">Địa chỉ<input id="bcAddr"></label><label>Điện thoại<input id="bcPhone"></label><label>Mã số thuế<input id="bcTax"></label></div>
+    <h3>A. Bên giao</h3>
+    <div class="bbg"><label class="w2">Chọn đơn vị giao (danh sách xổ xuống)<select id="bgSel"></select></label></div>
+    <div class="bbg" style="margin-top:8px"><label class="w2">Tên<input id="bgName"></label><label class="w2">Địa chỉ<input id="bgAddr"></label><label>Đại diện<input id="bgRep"></label><label>Điện thoại<input id="bgPhone"></label></div>
+    <h3>B. Bên nhận</h3>
+    <div class="bbg"><label class="w2">Tên<input id="brName"></label><label class="w2">Địa chỉ<input id="brAddr"></label><label>Đại diện<input id="brRep"></label><label>Điện thoại<input id="brPhone"></label></div>
+    <h3>C. Bên vận chuyển</h3>
+    <div class="bbg"><label>Tên tài xế<input id="bdName"></label><label>Điện thoại<input id="bdPhone"></label><label>BSX<input id="bdPlate"></label><label>Số chuyến<input id="bdTrip" type="number" min="1"></label><label>Số kệ<input id="bdRack"></label></div>
+    <h3>Hàng hóa giao nhận</h3>
+    <div class="tw" style="max-height:none"><table id="bbTab"></table></div>
+    <h3>Ghi chú theo lệnh sản xuất</h3>
+    <div id="bbNotes" class="bbg"></div>
+    <p style="margin:14px 0 0"><label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="bbSaveProg"> Đồng thời lưu tiến độ các dòng này (công đoạn hiện tại) sau khi tải PDF</label></p>
+  </div>
+  <div class="ft"><span id="bbSum" style="color:var(--mute)"></span><div class="row"><button class="btn ghost" id="bbCancel">Hủy</button><button class="btn ghost" id="bbView">Xem PDF</button><button class="btn ghost" id="bbXl" title="Chỉ để xem/chỉnh sửa, không ghi nhận số lượng vào BBGH">Tải Excel</button><button class="btn" id="bbDl">Tải PDF</button></div></div>
+</dialog>
+<dialog id="hBkDlg" style="max-width:460px;width:94vw"><div class="hd"><b>Sao lưu Lịch sử về máy tính</b><button class="x" type="button" id="hBkX" aria-label="Đóng">✕</button></div>
+  <div class="bbg" style="padding:12px 16px"><label>Kỳ sao lưu<select id="bkT"><option value="m">Theo tháng (kết thúc tháng)</option><option value="q">Theo quý</option><option value="y">Theo năm (niên độ)</option><option value="a">Tất cả</option></select></label>
+   <label id="bkMW">Tháng<input id="bkM" type="month"></label><label id="bkQW" class="hide">Quý<select id="bkQ"><option value="1">Quý 1 (T1–T3)</option><option value="2">Quý 2 (T4–T6)</option><option value="3">Quý 3 (T7–T9)</option><option value="4">Quý 4 (T10–T12)</option></select></label><label id="bkYW" class="hide">Năm<input id="bkY" type="number" min="2000" max="2100"></label></div>
+  <p id="bkInfo" style="padding:0 16px;color:var(--mute);font-size:13px;margin:0">Chọn theo ngày hoàn thành của LSX. File .json tải về có thể mở lại bằng “Mở file sao lưu”.</p>
+  <label style="display:flex;gap:8px;align-items:flex-start;padding:10px 16px;font-size:13px"><input type="checkbox" id="bkDel" style="margin-top:3px"><span>Sau khi tải xong, <b>xóa các LSX này khỏi Lịch sử trên hệ thống</b> để giảm dung lượng (chỉ xóa khi file đã tải thành công).</span></label>
+  <div class="ft"><button class="btn ghost" type="button" id="hBkC">Hủy</button><button class="btn" type="button" id="hBkGo">Tải file sao lưu</button></div></dialog>
+<dialog id="remDlg" style="border:1px solid var(--line);border-radius:10px;padding:20px;width:94%;max-width:760px">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0;font-size:16px">LSX đã hoàn thành hơn 7 ngày</h2><button class="btn ghost" id="remClose" type="button">Đóng</button></div>
+  <p style="margin:6px 0 10px;color:var(--mute);font-size:12.5px">Hệ thống tự chuyển LSX sang Lịch sử 1 ngày sau khi hoàn thành. Các LSX dưới đây chưa chuyển được, thường vì còn hàng đã xác nhận nhưng chưa lập BBGH.</p>
+  <div class="tw"><table class="m" id="remTab"></table></div>
+</dialog>
+<dialog id="hDlg" style="border:1px solid var(--line);border-radius:10px;padding:20px;width:96%;max-width:1200px">
+  <div class="row" style="justify-content:space-between"><h2 id="hT" style="margin:0;font-size:16px"></h2><div class="row" style="gap:8px"><button class="btn ghost hide" id="hAll" type="button"></button><button class="btn ghost" id="hClose">Đóng</button></div></div>
+  <div id="hSub" class="hsub"></div>
+  <div class="tw" style="margin-top:10px"><table class="m" id="hDet"></table></div>
+</dialog>
+<dialog id="bomDlg" style="border:1px solid var(--line);border-radius:10px;padding:0;max-width:480px;width:94vw"><div class="hd" style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)"><b>Import theo BOM</b><button class="btn ghost" type="button" id="bomX" aria-label="Đóng">✕</button></div>
+  <div class="bbg" style="padding:14px 16px"><label>LSX <span style="color:var(--late)">*</span><input id="bomL" placeholder="Ví dụ: LSX 748-11" autocomplete="off"></label><label>PO<input id="bomP" placeholder="(không bắt buộc)" autocomplete="off"></label><label class="w2">Tên đơn hàng<input id="bomN" placeholder="(không bắt buộc) tự gợi ý từ ô A1 của file" autocomplete="off"></label>
+   <label class="w2">Đơn vị nhận<select id="bomR"></select></label><label class="w2">File BOM (.xlsx)<input type="file" id="bomF" accept=".xlsx,.xlsm,.xls"></label><label class="w2 hide" id="bomSW">Sheet BOM<select id="bomS"></select></label></div>
+  <p style="padding:0 16px;margin:0;color:var(--mute);font-size:12px">Tự lấy từ sheet BOM (tiêu đề dòng 7, dữ liệu từ dòng 9; vùng công đoạn dòng 4 = nhà máy, dòng 5 = nhóm công đoạn, dòng 7 = công đoạn): Mục = cột A, Mã chi tiết = AB, Tên = AC, Vật liệu = AE (rỗng thì lấy AF), Dài/Rộng/Dày/Hình-Hộp/Dn/DT = AM→AR (mẫu BOM cũ: AL→AQ), SL/SP = AT, SL/ĐH = AU; số thứ tự công đoạn = các cột AY→FL (khớp theo tên công đoạn). Kế hoạch giao hàng và Quy trình để trống.</p>
+  <p id="bomMsg" style="padding:6px 16px 0;margin:0;color:var(--late);font-size:13px;min-height:18px"></p>
+  <div style="display:flex;justify-content:flex-end;gap:8px;padding:12px 16px"><button class="btn ghost" type="button" id="bomC">Hủy</button><button class="btn" type="button" id="bomGo">Đọc BOM &amp; kiểm tra</button></div></dialog>
+<dialog id="bomChkDlg" style="border:1px solid var(--line);border-radius:12px;padding:0;max-width:720px;width:94vw;max-height:90vh;overflow:auto"><div style="padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center"><b>Kiểm tra cấu trúc BOM</b><button class="btn ghost" type="button" id="bcX" aria-label="Đóng">✕</button></div>
+  <div style="padding:12px 18px"><p id="bcInfo" style="margin:0 0 6px;color:var(--mute);font-size:13px"></p><div id="bcBody"></div><p id="bcHint" style="margin:8px 0 0;color:var(--mute);font-size:12px"></p></div>
+  <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn ghost" type="button" id="bcCancel">Hủy</button><button class="btn ghost" type="button" id="bcSkip">Tiếp tục import</button><button class="btn" type="button" id="bcAdd">Thêm công đoạn thiếu vào Thiết lập &amp; tiếp tục</button></div></dialog>
+<dialog id="dupDlg" style="border:1px solid var(--line);border-radius:10px;padding:20px;max-width:520px;width:92%">
+  <h2 id="dupT" style="margin:0 0 10px;font-size:16px"></h2>
+  <div id="dupB" style="max-height:50vh;overflow:auto;line-height:1.5"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn ghost" id="dupCancel">Hủy</button><button class="btn ghost" id="dupSkip">Chỉ thêm dòng mới</button><button class="btn" id="dupUpd">Tiến hành nhập</button></div>
+</dialog>
+<dialog id="pwDlg" style="border:1px solid var(--line);border-radius:10px;padding:20px;max-width:340px;width:90%">
+  <h2 style="margin:0 0 6px;font-size:16px">Đổi mật khẩu</h2>
+  <p id="pwHint" style="margin:0 0 12px"></p>
+  <div style="display:grid;gap:10px">
+    <input id="pw1" type="password" placeholder="Mật khẩu mới (từ 6 ký tự)" autocomplete="new-password">
+    <input id="pw2" type="password" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password">
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" id="pwSkip">Để sau</button><button class="btn" id="pwOk">Đổi mật khẩu</button></div>
+  </div>
+</dialog>
+<dialog id="pvDlg" style="border:1px solid var(--line);border-radius:10px;padding:20px;width:96%;max-width:980px">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0;font-size:16px">Xem trước khi in</h2><button class="btn ghost" id="pvClose">Đóng</button></div>
+  <div id="pvInfo" style="margin:8px 0;color:var(--mute);font-size:13px"></div>
+  <div id="pvWarn"></div>
+  <div id="pvQtyW" class="hide" style="margin:10px 0"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b style="font-size:13px">Số lượng trên nhãn <span style="font-weight:400;color:var(--mute)">· mặc định = số còn lại; nhỏ hơn thì tự chia thêm nhãn (nhãn cuối lấy phần dư), tối đa bằng SL/ĐH để in lại nhãn bị mất</span></b><button class="btn ghost" id="pvQtyReset" type="button" style="padding:4px 10px;font-size:12px">Về gợi ý</button></div>
+  <div class="tw" style="max-height:170px"><table id="pvQty"></table></div></div>
+  <div class="row" style="margin:10px 0">
+    <button class="btn ghost" id="pvPrev" style="padding:6px 14px">&lsaquo;</button><b id="pvPos" style="min-width:90px;text-align:center"></b><button class="btn ghost" id="pvNext" style="padding:6px 14px">&rsaquo;</button>
+    <label>Phóng <input id="pvZoom" type="range" min="1" max="8" step="0.5" value="3" style="vertical-align:middle"></label>
+    <label><input type="checkbox" id="pvGuide" checked> Hiện khung nhãn</label>
+  </div>
+  <div class="pvwrap"><div class="pvbox guide" id="pvBox"></div></div>
+  <div id="pvQr"></div>
+  <p style="color:var(--mute);font-size:12px;margin:10px 0 0">Khi in ra ZT411: chọn khổ giấy đúng bằng kích thước nhãn, lề = 0, tỉ lệ = 100% (tắt “Fit to page”), đúng độ phân giải của máy in.</p>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" id="pvBack">Chỉnh lại</button><button class="btn" id="pvPrint">In</button></div>
+</dialog>
+<div id="printArea"></div><div id="toast"></div>
+
+<script src="config.js?v=20261204b"></script>
+<script src="app.js?v=20261204b"></script>
+</body>
+</html>
