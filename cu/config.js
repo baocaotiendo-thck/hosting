@@ -3,6 +3,6 @@
    Chỉ đặt khóa anon/publishable — quyền thật nằm ở RLS và các hàm security definer. */
 window.APP_CONFIG = {
   SUPABASE_URL: 'https://szhkmtikrmrzjgllxzmx.supabase.co',
-  SUPABASE_ANON_KEY: 'sb_publishable_I_mN0vu27vTxDE1bi_K-Bw_JrJkXrUj',
+  SUPABASE_KEY: 'sb_publishable_I_mN0vu27vTxDE1bi_K-Bw_JrJkXrUj',
   EMAIL_DOMAIN: '@nhanvien.vn'
 };
